@@ -79,20 +79,35 @@ class GbxRemote
 		$init_timeout = 5; // retry every 5s
 
 		while (true) {
+			$this->socket = null;
+			$errno = 0;
+			$errstr = '';
+
+			// ça casse les couilles fsockopen emet un warning et pas une exception, comme dans eXpansion/Core/Database/Driver/PgSQLConnection.php
+			$warning = null;
+			set_error_handler(function ($no, $str) use (&$warning) {
+				$warning = $str;
+				return true;
+			});
 			$this->socket = fsockopen($host, $port, $errno, $errstr, $init_timeout);
-			if ($this->socket || (microtime(true) - $init_time >= $timeout))
+			restore_error_handler();
+
+			if ($this->socket || (microtime(true) - $init_time >= $timeout)) {
 				break;
-			else
-				if (!\ManiaLive\Application\Application::isRunning()) {
-					\ManiaLive\Utilities\Console::println('ManiaLive stopped during connection!');
-					exit(0);
-				}
-				sleep($init_timeout);
+			}
+
+			if (!\ManiaLive\Application\Application::isRunning()) {
+				\ManiaLive\Utilities\Console::println('eXpansion stopped during connection!');
+				exit(0);
+			}
+
+			$reason = $errstr !== '' ? $errstr : (string)$warning;
+			\ManiaLive\Utilities\Console::println('Cannot connect to dedicated server ' . $host . ':' . $port . ' (' . ($reason !== '' ? $reason : 'unknown error') . '), retrying in ' . $init_timeout . 's...');
+			sleep($init_timeout);
 		}
 
 		if (!$this->socket) {
 			throw new TransportException('Cannot open socket', TransportException::NOT_INITIALIZED);
-			exit('Cannot open socket to connect with dedicated server.');
 		}
 
 		stream_set_read_buffer($this->socket, 0);
