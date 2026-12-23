@@ -53,6 +53,19 @@ class Map extends AbstractStructure
 	/** @var int */
 	public $addTime;
 
+	// ManiaExchange
+
+	/** @var string */
+	public $nick;
+	/** @var int */
+	public $nbLap;
+	/** @var int */
+	public $nbCheckpoint;
+	/** @var string */
+	public $songFile;
+	/** @var string */
+	public $modName;
+
 	/**
 	 * @return Map
 	 */
